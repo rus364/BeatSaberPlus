@@ -137,13 +137,11 @@ namespace ChatPlexMod_MenuMusic.Data
             if (p_Token.IsCancelled(l_StartSerial))
                 yield break;
 
-            var l_PathParts = m_SongPath.Split('/');
-            var l_SafePath  = string.Join("/", l_PathParts.Select(x => x == l_PathParts[0] ? x : System.Uri.EscapeUriString(x)).ToArray());
-            var l_FinalURL  = "file://" + l_SafePath.Replace("#", "%23");
+            var l_FinalURL = new System.Uri(System.IO.Path.GetFullPath(m_SongPath)).AbsoluteUri.Replace("+", "%2B");
 
             yield return new WaitForEndOfFrame();
 
-            UnityWebRequest l_Loader = UnityWebRequestMultimedia.GetAudioClip(l_FinalURL, AudioType.OGGVORBIS);
+            UnityWebRequest l_Loader = UnityWebRequestMultimedia.GetAudioClip(l_FinalURL, m_SongPath.EndsWith(".wav",System.StringComparison.OrdinalIgnoreCase) ? AudioType.WAV : AudioType.OGGVORBIS);
             yield return l_Loader.SendWebRequest();
 
             /// Skip if it's not the menu
@@ -157,7 +155,7 @@ namespace ChatPlexMod_MenuMusic.Data
                 || l_Loader.isHttpError
                 || !string.IsNullOrEmpty(l_Loader.error))
             {
-                Logger.Instance.Error($"[ChatPlexMod_MenuMusic.Data][Music.GetAudioAsync] Can't load audio! {(!string.IsNullOrEmpty(l_Loader.error) ? l_Loader.error : string.Empty)}");
+                Logger.Instance.Error($"[ChatPlexMod_MenuMusic.Data][Music.GetAudioAsync] Can't load local audio {System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(m_SongPath))}! {(!string.IsNullOrEmpty(l_Loader.error) ? l_Loader.error : string.Empty)}");
                 p_OnError?.Invoke();
                 yield break;
             }

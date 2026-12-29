@@ -1,4 +1,4 @@
-using CP_SDK.Chat.Interfaces;
+﻿using CP_SDK.Chat.Interfaces;
 using System;
 using System.Collections;
 using System.Linq;
@@ -72,7 +72,7 @@ namespace ChatPlexMod_MenuMusic
             if (m_PreviewPlayer != null)
             {
                 m_OriginalMenuMusic             = m_PreviewPlayer._defaultAudioClip;
-                m_OriginalAmbientVolumeScale    = m_PreviewPlayer._ambientVolumeScale;
+                m_OriginalAmbientVolumeScale    = m_PreviewPlayer._volumeScale;
             }
 
             if (UpdateMusicProvider(true))
@@ -109,7 +109,7 @@ namespace ChatPlexMod_MenuMusic
             if (!m_WantsToQuit && m_PreviewPlayer != null && m_OriginalMenuMusic != null)
             {
                 m_PreviewPlayer._defaultAudioClip   = m_OriginalMenuMusic;
-                m_PreviewPlayer._ambientVolumeScale = m_OriginalAmbientVolumeScale;
+                m_PreviewPlayer._volumeScale = m_OriginalAmbientVolumeScale;
                 m_PreviewPlayer.CrossfadeToDefault();
             }
             else if (m_WantsToQuit && m_PreviewPlayer)
@@ -155,7 +155,6 @@ namespace ChatPlexMod_MenuMusic
             if (MMConfig.Instance.ShowPlayer)
                 CreateFloatingPlayer();
 
-            m_PreviewPlayer._ambientVolumeScale = 0f;
             m_PreviewPlayer._volumeScale        = 0f;
 
             /// Start a new music
@@ -239,7 +238,6 @@ namespace ChatPlexMod_MenuMusic
                         var l_Channel           = l_ChannelController.audioSource;
                         if (l_Channel.isPlaying && l_Channel.clip == m_CurrentMusicAudioClip)
                         {
-                            m_PreviewPlayer._ambientVolumeScale = 1.0f;
                             m_PreviewPlayer._volumeScale        = 1.0f;
                         }
                     }
@@ -247,7 +245,6 @@ namespace ChatPlexMod_MenuMusic
             }
             else
             {
-                m_PreviewPlayer._ambientVolumeScale = MMConfig.Instance.PlaybackVolume;
                 m_PreviewPlayer._volumeScale        = MMConfig.Instance.PlaybackVolume;
             }
 
@@ -560,7 +557,6 @@ namespace ChatPlexMod_MenuMusic
                         if (CP_SDK.ChatPlexSDK.GetModules().Any(x => x.Name == "Audio Tweaker"))
                             l_Volume = 1.0f;
 
-                        m_PreviewPlayer._ambientVolumeScale = l_Volume;
                         m_PreviewPlayer._volumeScale        = l_Volume;
 
                         float l_StartTime = (MMConfig.Instance.StartSongFromBeginning || m_CurrentMusicAudioClip.length < 60) ? 0f : Mathf.Max(UnityEngine.Random.Range(m_CurrentMusicAudioClip.length * 0.2f, m_CurrentMusicAudioClip.length * 0.8f), 0.0f);
@@ -655,7 +651,6 @@ namespace ChatPlexMod_MenuMusic
                                 if (CP_SDK.ChatPlexSDK.GetModules().Any(x => x.Name == "Audio Tweaker"))
                                     l_Volume = 1.0f;
 
-                                m_PreviewPlayer._ambientVolumeScale = l_Volume;
                                 m_PreviewPlayer._volumeScale        = l_Volume;
                             }
 

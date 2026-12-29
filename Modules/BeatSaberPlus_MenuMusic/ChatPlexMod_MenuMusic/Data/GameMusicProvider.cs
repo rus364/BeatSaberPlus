@@ -57,14 +57,9 @@ namespace ChatPlexMod_MenuMusic.Data
                 if (music != null)
                 {
                     var l_FullPath = music.GetSongPath();
-                    if (l_FullPath.Contains("Beat Saber_Data/CustomLevels/"))
-                    {
-                        var l_RelativeFolder = l_FullPath.Substring(l_FullPath.IndexOf("Beat Saber_Data/CustomLevels/") + "Beat Saber_Data/CustomLevels/".Length);
-                        if (l_RelativeFolder.Contains("/"))
-                            l_RelativeFolder = l_RelativeFolder.Substring(0, l_RelativeFolder.LastIndexOf("/"));
-
-                        l_BeatmapLevel = SongCore.Loader.CustomLevels.Where(x => x.Key.Contains(l_RelativeFolder)).Select(x => x.Value).FirstOrDefault();
-                    }
+                    l_BeatmapLevel = SongCore.Loader.CustomLevels.Values.FirstOrDefault(level =>
+                        level.previewMediaData is FileSystemPreviewMediaData data &&
+                        string.Equals(data._previewAudioClipPath.Replace('\\','/'), l_FullPath, System.StringComparison.OrdinalIgnoreCase));
                 }
             }
             catch (System.Exception)
@@ -83,7 +78,12 @@ namespace ChatPlexMod_MenuMusic.Data
                 return;
             }
 
-            CP_SDK_BS.Game.LevelSelection.FilterToSpecificSong(l_BeatmapLevel);
+            if (CP_SDK_BS.Game.LevelSelection.FilterToSpecificSong(l_BeatmapLevel))
+            {
+                var home=Resources.FindObjectsOfTypeAll<MainMenuViewController>()
+                    .FirstOrDefault(v=>v && v.isActivated && v.gameObject.activeInHierarchy && !v.isInTransition);
+                if (home) home.HandleMenuButton(MainMenuViewController.MenuButton.SoloFreePlay);
+            }
 
             return;
 #else
@@ -140,12 +140,14 @@ namespace ChatPlexMod_MenuMusic.Data
                 return;
             }
 
+#if WITH_CHAT_REQUEST
             AddToChatRequestQueue(l_BeatmapLevel, viewController);
+#endif
 #else
 #error Missing game implementation
 #endif
         }
-#if BEATSABER
+#if BEATSABER && WITH_CHAT_REQUEST
         private bool AddToChatRequestQueue(BeatmapLevel beatmapLevel, CP_SDK.UI.IViewController viewController)
         {
             CP_SDK.Unity.MTMainThreadInvoker.Enqueue(() =>
@@ -228,9 +230,13 @@ namespace ChatPlexMod_MenuMusic.Data
                     continue;
 
                 var l_Extension = Path.GetExtension(l_FileSystemPreviewMediaData._previewAudioClipPath).ToLower();
-                if (l_Extension != ".egg" && l_Extension != ".ogg")
+                if (l_Extension != ".egg" && l_Extension != ".ogg" && l_Extension != ".wav")
                     continue;
 
+                if (!File.Exists(l_FileSystemPreviewMediaData._previewAudioClipPath)) {
+                    Logger.Instance.Error("Missing local preview for " + l_Current.Value.songName);
+                    continue;
+                }
                 m_Musics.Add(new Music(
                     this,
                     l_FileSystemPreviewMediaData._previewAudioClipPath,
